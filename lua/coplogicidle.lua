@@ -1,9 +1,12 @@
 local key = ModPath .. '	' .. RequiredScript
 if _G[key] then return else _G[key] = true end
 
--- LIES owns the CopLogicIdle body (detection, old action handling, jobless
--- checks, pathing, stance); Keepers only applies its order modes on top of the
--- function that is current at load time, then delegates to it.
+-- Whoever loaded before Keepers owns the CopLogicIdle body (for the tested
+-- suite that is LIES: detection, old action handling, jobless checks, pathing,
+-- stance). Keepers only applies its order modes on top of the function that is
+-- current at load time, then delegates to it. The one exception is
+-- clbk_action_timeout, where Keepers keeps a narrow path for its own
+-- `kpr_done` objectives (see below).
 local kpr_original_coplogicidle_queuedupdate = CopLogicIdle.queued_update
 
 function CopLogicIdle.queued_update(data)
@@ -45,4 +48,30 @@ function CopLogicIdle.queued_update(data)
 	end
 
 	return kpr_original_coplogicidle_queuedupdate(data)
+end
+
+local kpr_original_coplogicidle_clbkactiontimeout = CopLogicIdle.clbk_action_timeout
+
+-- Keepers' special objectives complete through Keepers:on_completed_SO, which
+-- sets `kpr_done`; the idle timeout must not report them complete a second
+-- time. This path therefore replicates the pre-239.2 body for `kpr_done`
+-- objectives only and never reports completion. Everything else is whatever
+-- the game or LIES installed, so no LIES revision is required.
+function CopLogicIdle.clbk_action_timeout(ignore_this, data)
+	if data.objective and data.objective.kpr_done then
+		local my_data = data.internal_data
+
+		CopLogicBase.on_delayed_clbk(my_data, my_data.action_timeout_clbk_id)
+		my_data.action_timeout_clbk_id = nil
+
+		my_data.action_expired = true
+		local anim_data = data.unit:anim_data()
+		if anim_data.act and anim_data.needs_idle and not anim_data.to_idle then
+			CopLogicIdle._start_idle_action_from_act(data)
+		end
+
+		return
+	end
+
+	return kpr_original_coplogicidle_clbkactiontimeout(ignore_this, data)
 end

@@ -18,10 +18,10 @@
 	],
 	"dependencies" : {
 		"GoonMod's Custom Waypoints" : {
-			"download_url" : "http://pd2mods.z77.fr/update/GoonmodCustomWaypoints.zip"
+			"download_url" : "https://pd2mods.z77.fr/update/GoonmodCustomWaypoints.zip"
 		},
 		"No Duplicated Bullets" : {
-			"download_url" : "http://pd2mods.z77.fr/update/NoDuplicatedBullets.zip"
+			"download_url" : "https://pd2mods.z77.fr/update/NoDuplicatedBullets.zip"
 		}
 	},
 	"pre_hooks" : [
