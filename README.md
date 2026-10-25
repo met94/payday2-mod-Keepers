@@ -105,21 +105,25 @@ AI-suite load order and composition:
   other mod's load-time guard reads it. The stub is marked `Keepers._stub =
   true` and carries no methods: only load-time truthiness checks (Useful Bots'
   `if Keepers then return end`, Monkeepers' `if not Keepers then return end`)
-  see it. Runtime consumers such as Monkeepers' `Keepers:` calls run after
-  `menumanager.lua` has replaced the stub with the real table.
+  see it. `menumanager.lua` later populates that same `Keepers` table and clears
+  `_stub`; it does not replace the table. Runtime consumers such as Monkeepers'
+  `Keepers:` calls therefore run against the real table.
 - `CopLogicIdle.queued_update` is a wrapper around the function that is current
   at load time: the keeper order block (stationary stand, patrol distance exit,
   cover relocation) is unchanged, and the rest of the idle logic - detection,
   old-action handling, jobless checks, pathing - is whatever the game or LIES
   installed there. The keeper block runs before that function's detection
-  update; 239.1 ran detection first, so detection side effects shift by one
-  tick. Keeper decisions are unchanged.
+  update; 239.1 ran detection first, so detection side effects land one tick
+  later, and on the use cover and patrol relocation paths - where the wrapper
+  returns before delegating - that tick's detection update is skipped rather
+  than delayed. Keeper decisions are unchanged.
 - `CopLogicIdle.clbk_action_timeout` keeps a narrow `kpr_done` path. For
   Keepers' special objectives it repeats the pre-239.2 cleanup
   (`on_delayed_clbk`, `action_timeout_clbk_id = nil`, `action_expired = true`,
   idle action restart) and skips `objective_complete_clbk`; every other
-  objective delegates to the function current at load time. Keepers owns this
-  guard itself, so no LIES version is required - LIES only owns the normal path.
+  objective delegates to the function current at load time, which for the
+  tested suite is LIES' normal completion path. Keepers supplies this guard
+  itself, so there is no LIES version requirement.
 - `TeamAIMovement.chk_action_forbidden` chains the function captured at load
   time instead of `TeamAIMovement.super`, so LIES' hold guard still runs under
   Keepers' reload/stand rule.
@@ -165,7 +169,7 @@ against targets:
 | Mod | `priority` | Loads |
 | --- | --- | --- |
 | LIES | 100 | first |
-| Monkeepers | 99 (target; 100 in the current checkout until Monkeepers 87.2) | second |
+| Monkeepers | 99 from Monkeepers 87.2; older installs are 100 | second (ties with LIES at 100) |
 | Iter | 40 | third |
 | **Keepers** | **10** | fourth |
 | Useful Bots | 0 (default) | fifth |
@@ -178,7 +182,7 @@ installed, and Useful Bots still sees Keepers' wrappers when it post-hooks
 `CopBrain.on_intimidated`.
 
 While Monkeepers still ships priority 100 it ties with LIES, so those two may
-swap; Keepers' own priority 10 keeps it after both either way and nothing in
+swap; Keepers' priority 10 loads it after both either way, and nothing in
 Keepers depends on which of them ran first.
 
 Concretely:
@@ -186,15 +190,17 @@ Concretely:
 - **LIES** owns the normal `CopLogicIdle` body. Keepers contributes the keeper
   order block (stationary stand, patrol distance exit, cover relocation) and the
   narrow `kpr_done` path in `CopLogicIdle.clbk_action_timeout`, then delegates
-  everything else to the function it captured. There is no LIES version
-  requirement: any LIES that predates the `kpr_done` guard (V8.57 included)
-  works, because Keepers no longer relies on LIES to suppress the duplicate
-  completion.
+  everything else to the function it captured. That includes normal completion
+  handling, which is LIES'. Keepers supplies the `kpr_done` guard itself, so
+  there is no LIES version requirement: the guard does not depend on LIES
+  carrying it.
 - **Iter** keeps its path extensions; Keepers no longer requires them (r239) and
   only reuses `itr_direct_to_pos` when Iter is present.
-- **Monkeepers** replaces `TeamAILogicIdle.action_complete_clbk` wholesale; its
-  priority (99 target, 100 in the current checkout) still loads it before
-  Keepers, so Keepers' wrapper stays on top instead of dropping it.
+- **Monkeepers** replaces `TeamAILogicIdle.action_complete_clbk` wholesale and
+  does not touch `CopLogicIdle.queued_update`. At priority 100 (99 from
+  Monkeepers 87.2) it still loads before Keepers' 10, so Keepers wraps the
+  function it installed instead of dropping it; Keepers' idle-order wrapper sits
+  over LIES' `CopLogicIdle.queued_update`.
 - **Useful Bots** post-hooks `CopBrain.on_intimidated` at priority 0, after
   Keepers has installed its conversion wrapper.
 - **The Fixes** loads last (priority -10) and only patches narrow game bugs.
@@ -208,9 +214,10 @@ handles mod version updates.
 No player-facing keeper behaviour change is expected from this order: converted
 jokers keep the same orders (stationary, use cover, patrol, follow, hold) and
 the same revive and interaction behaviour as in 239.1. The only observable
-difference is the one-tick detection ordering described under "Changes in
-239.2"; detection side effects may land one tick later, keeper decisions do not
-change.
+difference is the detection ordering described under "Changes in 239.2":
+detection side effects may land one tick later, and on the use cover and patrol
+relocation paths that tick's detection update is skipped instead of delayed.
+Keeper decisions do not change.
 
 ## Development
 

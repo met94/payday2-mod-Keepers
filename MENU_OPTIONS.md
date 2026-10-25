@@ -145,19 +145,23 @@ finished function:
 | Mod | `priority` | Loads |
 | --- | --- | --- |
 | LIES | 100 | first |
-| Monkeepers | 99 (target; 100 in the current checkout until Monkeepers 87.2) | second |
+| Monkeepers | 99 from Monkeepers 87.2; older installs are 100 | second (ties with LIES at 100) |
 | Iter | 40 | third |
 | **Keepers** | **10** | fourth |
 | Useful Bots | 0 (default) | fifth |
 | The Fixes | -10 | last |
 
-- **LIES** owns the normal `CopLogicIdle` body. Keepers keeps the order block
-  (stationary, patrol, use cover) plus its own `kpr_done` path in
-  `clbk_action_timeout`, then calls LIES' function, so the same orders apply and
-  the rest of the idle logic is LIES'. Any LIES version works.
+- **LIES** owns the normal `CopLogicIdle` body and its normal completion path.
+  Keepers keeps the order block (stationary, patrol, use cover) plus its own
+  `kpr_done` guard in `clbk_action_timeout`, then calls LIES' function, so the
+  same orders apply and the rest of the idle logic is LIES'. There is no LIES
+  version requirement.
 - **Iter** is optional; its path extensions are used when present.
-- **Monkeepers** loads before Keepers, so Keepers' idle-order wrapper stays on
-  top of it.
+- **Monkeepers** does not touch `CopLogicIdle.queued_update`; it replaces
+  `TeamAILogicIdle.action_complete_clbk` wholesale. Loaded at 100 (99 from
+  Monkeepers 87.2, still above Keepers' 10), it is wrapped by Keepers rather
+  than the other way round. Keepers' idle-order wrapper stays on top of LIES'
+  `CopLogicIdle.queued_update`.
 - **Useful Bots** loads after Keepers, so its intimidation hook sees Keepers'
   conversion wrapper.
 - Dependencies (**GoonMod's Custom Waypoints**, **No Duplicated Bullets**) are
@@ -165,8 +169,9 @@ finished function:
   manager installs them from the `download_url` entries. Simple Mod Updater only
   handles mod version updates.
 - The keeper order block now runs before the idle detection update, which 239.1
-  ran first; detection side effects can land one tick later. Modes, icons and
-  orders are unchanged.
+  ran first; detection side effects can land one tick later, and on the use
+  cover/patrol paths that return before delegating, that tick's detection
+  update is skipped rather than delayed. Modes, icons and orders are unchanged.
 
 Converted jokers keep the same orders in every combination: follow, hold,
 stationary, use cover and patrol behave as before, including the return-to-post
