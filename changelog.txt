@@ -1,3 +1,13 @@
+Revision 239.2 — 2026-10-25:
+- added load priority 10 so Keepers loads after Monkeepers (99), Iter (40) and LIES, and before Useful Bots (0)
+- replaced the legacy simple_dependencies object with the modern dependencies table (GoonMod's Custom Waypoints, No Duplicated Bullets; download_url)
+- added a core/lib/utils/corecode pre_hook that defines the Keepers global before other mods' load-time guards read it
+- CopLogicIdle.queued_update is now a wrapper around the function current at load time: the keeper order block (stationary stand, patrol distance exit, cover relocation) is unchanged, while LIES' rewrite of the rest of the idle logic runs for every unit
+- removed CopLogicIdle.clbk_action_timeout; LIES owns it and already carries the kpr_done guard for Keepers' special objectives
+- TeamAIMovement.chk_action_forbidden now calls the function captured at load time instead of TeamAIMovement.super, so LIES' hold guard composes with Keepers' reload/stand rule
+- keeper behaviour is unchanged; the mod now coexists with LIES, Iter, Monkeepers and Useful Bots in a fixed load order
+Player notes: your bots keep exactly the same orders, stance handling and cover behaviour as before. The difference is coexistence: Keepers now runs alongside LIES, Iter, Monkeepers and Useful Bots in a predictable order, so enemy AI fixes and bot movement no longer overwrite each other. If LIES is installed, its improved enemy idle logic now applies to every unit including your converted jokers, while your stay/patrol/use-cover orders still override it for the bots you ordered.
+
 Revision 239.1:
 - merged upstream r237-r239 (code maintenance by BangL): no more Iter requirement, own coarse path distance to interaction positions, idle animation no longer restarts while it is already going back to idle, hostage trade forwards additional parameters, direct paths to keep positions work again with optional Iter r203
 - fixed inspire and long-distance revive targeting (the secondary parameter of interaction targeting was dropped)

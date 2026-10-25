@@ -6,7 +6,8 @@
 	"image" : "tdlq.dds",
 	"color" : "0.52 1 0",
 	"contact" : "https://github.com/met94/payday2-mod-Keepers",
-	"version" : "239.1",
+	"version" : "239.2",
+	"priority" : 10,
 	"updates" : [
 		{
 			"identifier" : "Keepers",
@@ -15,10 +16,20 @@
 			}
 		}
 	],
-	"simple_dependencies" : {
-		"GoonMod's Custom Waypoints": "http://pd2mods.z77.fr/update/GoonmodCustomWaypoints.zip",
-		"No Duplicated Bullets": "http://pd2mods.z77.fr/update/NoDuplicatedBullets.zip"
+	"dependencies" : {
+		"GoonMod's Custom Waypoints" : {
+			"download_url" : "http://pd2mods.z77.fr/update/GoonmodCustomWaypoints.zip"
+		},
+		"No Duplicated Bullets" : {
+			"download_url" : "http://pd2mods.z77.fr/update/NoDuplicatedBullets.zip"
+		}
 	},
+	"pre_hooks" : [
+		{
+			"hook_id" : "core/lib/utils/corecode",
+			"script_path" : "lua/corecode.lua"
+		}
+	],
 	"hooks" : [
 		{
 			"hook_id" : "core/lib/managers/mission/coremissionmanager",

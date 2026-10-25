@@ -132,3 +132,37 @@ do interactions" is enabled):
 The grace period drops from 0.35 s to 0.05 s when bots can do interactions
 (SWAT van turrets keep the original value). These changes do not apply in
 Holdout.
+
+## Compatibility and load order
+
+No option changes for 239.2: the compatibility work is load order, so every icon,
+mode and keybind behaves exactly as described above.
+
+Keepers declares SuperBLT `priority` 10, which is loaded after the AI mods that
+must install their function bodies first and before the ones that must wrap the
+finished function:
+
+| Mod | `priority` | Loads |
+| --- | --- | --- |
+| LIES | 100 | first |
+| Monkeepers | 99 | second |
+| Iter | 40 | third |
+| **Keepers** | **10** | fourth |
+| Useful Bots | 0 (default) | fifth |
+| The Fixes | -10 | last |
+
+- **LIES** owns the `CopLogicIdle` body. Keepers keeps only the order block
+  (stationary, patrol, use cover) and then calls LIES' function, so the same
+  orders apply and the rest of the idle logic is LIES'.
+- **Iter** is optional; its path extensions are used when present.
+- **Monkeepers** loads before Keepers, so Keepers' idle-order wrapper stays on
+  top of it.
+- **Useful Bots** loads after Keepers, so its intimidation hook sees Keepers'
+  conversion wrapper.
+- Dependencies (**GoonMod's Custom Waypoints**, **No Duplicated Bullets**) are
+  declared through the modern `dependencies` table; Simple Mod Updater can
+  install them from the `download_url` entries.
+
+Converted jokers keep the same orders in every combination: follow, hold,
+stationary, use cover and patrol behave as before, including the return-to-post
+after healing in use-cover mode.
