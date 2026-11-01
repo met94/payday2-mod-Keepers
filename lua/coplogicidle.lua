@@ -1,14 +1,16 @@
 local key = ModPath .. '	' .. RequiredScript
 if _G[key] then return else _G[key] = true end
 
+-- Whoever loaded before Keepers owns the CopLogicIdle body (for the tested
+-- suite that is LIES: detection, old action handling, jobless checks, pathing,
+-- stance). Keepers only applies its order modes on top of the function that is
+-- current at load time, then delegates to it. The one exception is
+-- clbk_action_timeout, where Keepers keeps a narrow path for its own
+-- `kpr_done` objectives (see below).
+local kpr_original_coplogicidle_queuedupdate = CopLogicIdle.queued_update
+
 function CopLogicIdle.queued_update(data)
 	local my_data = data.internal_data
-	local delay = data.logic._upd_enemy_detection(data)
-	if data.internal_data ~= my_data then
-		CopLogicBase._report_detections(data.detected_attention_objects)
-		return
-	end
-
 	local objective = data.objective
 
 	if objective and data.kpr_keep_position and data.is_converted then
@@ -45,63 +47,31 @@ function CopLogicIdle.queued_update(data)
 		end
 	end
 
-	if my_data.has_old_action then
-		CopLogicIdle._upd_stop_old_action(data, my_data, objective)
-		CopLogicBase.queue_task(my_data, my_data.detection_task_key, CopLogicIdle.queued_update, data, data.t + delay, data.important and true)
-		return
-	end
-
-	if data.is_converted and (not objective or objective.type == 'free') and (not data.path_fail_t or data.t - data.path_fail_t > 1) then
-		managers.groupai:state():on_criminal_jobless(data.unit)
-		if my_data ~= data.internal_data then
-			return
-		end
-	end
-
-	if CopLogicIdle._chk_exit_non_walkable_area(data) then
-		return
-	end
-	if CopLogicIdle._chk_relocate(data) then
-		return
-	end
-
-	CopLogicIdle._perform_objective_action(data, my_data, objective)
-	CopLogicIdle._upd_stance_and_pose(data, my_data, objective)
-	CopLogicIdle._upd_pathing(data, my_data)
-	CopLogicIdle._upd_scan(data, my_data)
-	if data.cool then
-		CopLogicIdle.upd_suspicion_decay(data)
-	end
-	if data.internal_data ~= my_data then
-		CopLogicBase._report_detections(data.detected_attention_objects)
-		return
-	end
-
-	if data.important then
-		delay = 0.1
-	else
-		delay = delay or 0.3
-	end
-	CopLogicBase.queue_task(my_data, my_data.detection_task_key, CopLogicIdle.queued_update, data, data.t + delay, data.important and true)
+	return kpr_original_coplogicidle_queuedupdate(data)
 end
 
-function CopLogicIdle.clbk_action_timeout(ignore_this, data)
-	local my_data = data.internal_data
-	CopLogicBase.on_delayed_clbk(my_data, my_data.action_timeout_clbk_id)
-	my_data.action_timeout_clbk_id = nil
+local kpr_original_coplogicidle_clbkactiontimeout = CopLogicIdle.clbk_action_timeout
 
-	local old_objective = data.objective
-	if not old_objective then
+-- Keepers' special objectives complete through Keepers:on_completed_SO, which
+-- sets `kpr_done`; the idle timeout must not report them complete a second
+-- time. This path therefore replicates the pre-239.2 body for `kpr_done`
+-- objectives only and never reports completion. Everything else is whatever
+-- the game or LIES installed, so no LIES revision is required.
+function CopLogicIdle.clbk_action_timeout(ignore_this, data)
+	if data.objective and data.objective.kpr_done then
+		local my_data = data.internal_data
+
+		CopLogicBase.on_delayed_clbk(my_data, my_data.action_timeout_clbk_id)
+		my_data.action_timeout_clbk_id = nil
+
+		my_data.action_expired = true
+		local anim_data = data.unit:anim_data()
+		if anim_data.act and anim_data.needs_idle and not anim_data.to_idle then
+			CopLogicIdle._start_idle_action_from_act(data)
+		end
+
 		return
 	end
 
-	my_data.action_expired = true
-	local anim_data = data.unit:anim_data()
-	if anim_data.act and anim_data.needs_idle and not anim_data.to_idle then
-		CopLogicIdle._start_idle_action_from_act(data)
-	end
-
-	if not old_objective.kpr_done then
-		data.objective_complete_clbk(data.unit, old_objective)
-	end
+	return kpr_original_coplogicidle_clbkactiontimeout(ignore_this, data)
 end

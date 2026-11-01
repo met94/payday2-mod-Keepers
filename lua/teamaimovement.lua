@@ -45,9 +45,10 @@ function TeamAIMovement:heat_clbk(...)
 	kpr_original_teamaimovement_heatclbk(self, ...)
 end
 
+local kpr_original_teamaimovement_chkactionforbidden = TeamAIMovement.chk_action_forbidden
 function TeamAIMovement:chk_action_forbidden(action_type)
 	if action_type == 'stand' and self._ext_base.kpr_mode == 2 and self._ext_anim.reload then
 		return true -- screw _upd_pose()
 	end
-	return TeamAIMovement.super.chk_action_forbidden(self, action_type)
+	return kpr_original_teamaimovement_chkactionforbidden(self, action_type)
 end

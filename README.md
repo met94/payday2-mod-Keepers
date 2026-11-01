@@ -5,9 +5,12 @@ TdlQ's [Keepers](http://pd2mods.z77.fr/keepers.html), updated for
 **PAYDAY 2 248.2** (64-bit, SuperBLT).
 
 The mod keeps the original name, options, localization and player-facing
-behaviour. Version **239.1** is the first fork release: it merges upstream
-revisions r237-r239 (code maintenance by BangL) and adds three fixes that
-upstream r239 does not carry.
+behaviour. Version **239.2** is the current fork release; **239.1** was the
+first one, merging upstream revisions r237-r239 (code maintenance by BangL) and
+adding three fixes that upstream r239 does not carry. 239.2 changes load order
+and composition with other AI mods, keeps Keepers' own `kpr_done` path in
+`CopLogicIdle.clbk_action_timeout`, and turns the declared dependencies into
+real ones.
 
 ## Status
 
@@ -49,19 +52,21 @@ See [MENU_OPTIONS.md](MENU_OPTIONS.md) for every option and mode.
 - GoonMod's Custom Waypoints.
 - No Duplicated Bullets.
 
-Simple Mod Updater is optional. When present it can install the declared
-dependencies; version checks use SuperBLT's own update provider.
+Simple Mod Updater is optional. SuperBLT's own dependency manager installs
+GoonMod's Custom Waypoints and No Duplicated Bullets from the `download_url`
+entries and prompts for them on first launch; the updater is only needed for
+version updates.
 
 ## Installation
 
 1. Close PAYDAY 2.
 2. Remove or rename an older `Keepers` folder in `...\PAYDAY 2\mods\`.
-3. Download `Keepers_v239.1.zip` from
+3. Download `Keepers_v239.2.zip` from
    [Releases](https://github.com/met94/payday2-mod-Keepers/releases/latest)
    and extract it so the result is exactly:
    `...\PAYDAY 2\mods\Keepers\mod.txt`
-4. Install GoonMod's Custom Waypoints and No Duplicated Bullets, or let Simple
-   Mod Updater prompt for them.
+4. Install GoonMod's Custom Waypoints and No Duplicated Bullets, or accept
+   SuperBLT's dependency prompt for them.
 5. Launch the game and open **Mod Options -> Keepers**.
 
 If you download the GitHub source ZIP instead, rename the extracted
@@ -82,10 +87,48 @@ Versions use `<upstream revision>.<fork release>`:
 - after merging a new upstream revision the base changes (`240.1`).
 
 Upstream integer revisions are never reused, so a future TdlQ/BangL release
-cannot collide with a fork build. Release tags mirror the version (`v239.1`).
+cannot collide with a fork build. Release tags mirror the version (`v239.2`).
 
 Upstream's own update endpoint is deliberately not referenced: it only knows
 about upstream packages.
+
+## Changes in 239.2
+
+AI-suite load order and composition:
+
+- `mod.txt` now declares `priority` 10 and modern `dependencies`
+  (`GoonMod's Custom Waypoints`, `No Duplicated Bullets`, with HTTPS
+  `download_url`), replacing the legacy `simple_dependencies` object that
+  SuperBLT no longer reads. SuperBLT's dependency manager now enforces them, so
+  they are a **new hard requirement**; 239.1 silently started without them.
+- A `core/lib/utils/corecode` pre-hook defines the `Keepers` global before any
+  other mod's load-time guard reads it. The stub is marked `Keepers._stub =
+  true` and carries no methods: only load-time truthiness checks (Useful Bots'
+  `if Keepers then return end`, Monkeepers' `if not Keepers then return end`)
+  see it. `menumanager.lua` later populates that same `Keepers` table and clears
+  `_stub`; it does not replace the table. Runtime consumers such as Monkeepers'
+  `Keepers:` calls therefore run against the real table.
+- `CopLogicIdle.queued_update` is a wrapper around the function that is current
+  at load time: the keeper order block (stationary stand, patrol distance exit,
+  cover relocation) is unchanged, and the rest of the idle logic - detection,
+  old-action handling, jobless checks, pathing - is whatever the game or LIES
+  installed there. The keeper block runs before that function's detection
+  update; 239.1 ran detection first, so detection side effects land one tick
+  later, and on the use cover and patrol relocation paths - where the wrapper
+  returns before delegating - that tick's detection update is skipped rather
+  than delayed. Keeper decisions are unchanged.
+- `CopLogicIdle.clbk_action_timeout` keeps a narrow `kpr_done` path. For
+  Keepers' special objectives it repeats the pre-239.2 cleanup
+  (`on_delayed_clbk`, `action_timeout_clbk_id = nil`, `action_expired = true`,
+  idle action restart) and skips `objective_complete_clbk`; every other
+  objective delegates to the function current at load time, which for the
+  tested suite is LIES' normal completion path. Keepers supplies this guard
+  itself, so there is no LIES version requirement.
+- `TeamAIMovement.chk_action_forbidden` chains the function captured at load
+  time instead of `TeamAIMovement.super`, so LIES' hold guard still runs under
+  Keepers' reload/stand rule.
+
+No keeper behaviour changes; see "Compatibility" for the resulting load order.
 
 ## Changes in 239.1
 
@@ -116,6 +159,69 @@ functions can conflict. After changing your load order, check
 `Setting up mod 'Keepers'` and there should be no `FATAL ERROR`.
 
 Keepers and Monkeepers are separate mods and can be used together.
+
+### AI suite load order
+
+SuperBLT loads mods by `priority` **descending** - higher number, earlier load -
+and the default is 0. Keepers declares `priority` 10; the suite it is tested
+against targets:
+
+| Mod | `priority` | Loads |
+| --- | --- | --- |
+| LIES | 100 | first |
+| Monkeepers | 99 from Monkeepers 87.2 onward; older installs are 100 | second (ties with LIES at 100) |
+| Iter | 40 | third |
+| **Keepers** | **10** | fourth |
+| Useful Bots | 0 (default) | fifth |
+| The Fixes | -10 | last |
+
+That order matters because a later mod that wraps a function captures the
+version already installed by the earlier mod and chains to it. With priority 10,
+Keepers captures the `CopLogicIdle` and `TeamAIMovement` functions that LIES
+installed, and Useful Bots still sees Keepers' wrappers when it post-hooks
+`CopBrain.on_intimidated`.
+
+Older Monkeepers installs (87.1) still ship priority 100 and so tie with LIES,
+and those two may swap; from Monkeepers 87.2 it ships 99 and loads after LIES.
+Keepers' priority 10 loads it after both either way, and nothing in Keepers
+depends on which of them ran first.
+
+Concretely:
+
+- **LIES** owns the normal `CopLogicIdle` body. Keepers contributes the keeper
+  order block (stationary stand, patrol distance exit, cover relocation) and the
+  narrow `kpr_done` path in `CopLogicIdle.clbk_action_timeout`, then delegates
+  everything else to the function it captured. That includes normal completion
+  handling, which is LIES'. Keepers supplies the `kpr_done` guard itself, so
+  there is no LIES version requirement: the guard does not depend on LIES
+  carrying it.
+- **Iter** keeps its path extensions; Keepers no longer requires them (r239) and
+  only reuses `itr_direct_to_pos` when Iter is present.
+- **Monkeepers** (87.3) keeps its hard dependency on Keepers and does not touch
+  `CopLogicIdle.queued_update`. It no longer overrides
+  `TeamAILogicIdle.action_complete_clbk` - that wrapper was retired because
+  LIES 8.58+ carries the `action_expired` guard and keeps the `shoot`/`walk`
+  branches - so its only remaining override is `InteractionExt.set_active`, the
+  shelf-carry fix. At priority 99 from Monkeepers 87.2 (100 in older installs)
+  it still loads before Keepers' 10, and Keepers' idle-order wrapper sits over
+  LIES' `CopLogicIdle.queued_update`.
+- **Useful Bots** post-hooks `CopBrain.on_intimidated` at priority 0, after
+  Keepers has installed its conversion wrapper.
+- **The Fixes** loads last (priority -10) and only patches narrow game bugs.
+
+Dependencies are declared through the modern `dependencies` table, which
+SuperBLT reads in `BLTMod.lua`; each entry carries a `download_url` so
+SuperBLT's dependency manager can fetch it. Install the dependencies manually or
+accept its prompt. Simple Mod Updater is not involved in that step - it only
+handles mod version updates.
+
+No player-facing keeper behaviour change is expected from this order: converted
+jokers keep the same orders (stationary, use cover, patrol, follow, hold) and
+the same revive and interaction behaviour as in 239.1. The only observable
+difference is the detection ordering described under "Changes in 239.2":
+detection side effects may land one tick later, and on the use cover and patrol
+relocation paths that tick's detection update is skipped instead of delayed.
+Keeper decisions do not change.
 
 ## Development
 
@@ -152,7 +258,7 @@ release tagged `v<version>`. The asset is an array containing `ident`
 - Upstream maintenance r237-r239: **BangL**.
 - Translations: chrom[K]a (Russian), NewPJzuza (Thai), LycanCHKN (Italian),
   Arknights (Chinese), Kilowide (Spanish).
-- Fork maintenance 239.1: **met94**.
+- Fork maintenance 239.x: **met94**.
 
 ## License
 

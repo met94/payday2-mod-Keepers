@@ -25,6 +25,9 @@ function json.safe_decode(data)
 end
 
 _G.Keepers = _G.Keepers or {}
+-- The pre-hook stub only exists so load-time guards see the global; from here
+-- on the table below is the real thing.
+Keepers._stub = nil
 Keepers.path = ModPath
 Keepers.data_path = SavePath .. 'keepers.txt'
 Keepers.enabled = false
