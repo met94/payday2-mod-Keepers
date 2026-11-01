@@ -169,7 +169,7 @@ against targets:
 | Mod | `priority` | Loads |
 | --- | --- | --- |
 | LIES | 100 | first |
-| Monkeepers | 99 from Monkeepers 87.2; older installs are 100 | second (ties with LIES at 100) |
+| Monkeepers | 99 from Monkeepers 87.2 onward; older installs are 100 | second (ties with LIES at 100) |
 | Iter | 40 | third |
 | **Keepers** | **10** | fourth |
 | Useful Bots | 0 (default) | fifth |
@@ -181,9 +181,10 @@ Keepers captures the `CopLogicIdle` and `TeamAIMovement` functions that LIES
 installed, and Useful Bots still sees Keepers' wrappers when it post-hooks
 `CopBrain.on_intimidated`.
 
-While Monkeepers still ships priority 100 it ties with LIES, so those two may
-swap; Keepers' priority 10 loads it after both either way, and nothing in
-Keepers depends on which of them ran first.
+Older Monkeepers installs (87.1) still ship priority 100 and so tie with LIES,
+and those two may swap; from Monkeepers 87.2 it ships 99 and loads after LIES.
+Keepers' priority 10 loads it after both either way, and nothing in Keepers
+depends on which of them ran first.
 
 Concretely:
 
@@ -196,11 +197,14 @@ Concretely:
   carrying it.
 - **Iter** keeps its path extensions; Keepers no longer requires them (r239) and
   only reuses `itr_direct_to_pos` when Iter is present.
-- **Monkeepers** replaces `TeamAILogicIdle.action_complete_clbk` wholesale and
-  does not touch `CopLogicIdle.queued_update`. At priority 100 (99 from
-  Monkeepers 87.2) it still loads before Keepers' 10, so Keepers wraps the
-  function it installed instead of dropping it; Keepers' idle-order wrapper sits
-  over LIES' `CopLogicIdle.queued_update`.
+- **Monkeepers** (87.3) keeps its hard dependency on Keepers and does not touch
+  `CopLogicIdle.queued_update`. It no longer overrides
+  `TeamAILogicIdle.action_complete_clbk` - that wrapper was retired because
+  LIES 8.58+ carries the `action_expired` guard and keeps the `shoot`/`walk`
+  branches - so its only remaining override is `InteractionExt.set_active`, the
+  shelf-carry fix. At priority 99 from Monkeepers 87.2 (100 in older installs)
+  it still loads before Keepers' 10, and Keepers' idle-order wrapper sits over
+  LIES' `CopLogicIdle.queued_update`.
 - **Useful Bots** post-hooks `CopBrain.on_intimidated` at priority 0, after
   Keepers has installed its conversion wrapper.
 - **The Fixes** loads last (priority -10) and only patches narrow game bugs.

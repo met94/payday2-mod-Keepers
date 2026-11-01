@@ -145,7 +145,7 @@ finished function:
 | Mod | `priority` | Loads |
 | --- | --- | --- |
 | LIES | 100 | first |
-| Monkeepers | 99 from Monkeepers 87.2; older installs are 100 | second (ties with LIES at 100) |
+| Monkeepers | 99 from Monkeepers 87.2 onward; older installs are 100 | second (ties with LIES at 100) |
 | Iter | 40 | third |
 | **Keepers** | **10** | fourth |
 | Useful Bots | 0 (default) | fifth |
@@ -157,11 +157,15 @@ finished function:
   same orders apply and the rest of the idle logic is LIES'. There is no LIES
   version requirement.
 - **Iter** is optional; its path extensions are used when present.
-- **Monkeepers** does not touch `CopLogicIdle.queued_update`; it replaces
-  `TeamAILogicIdle.action_complete_clbk` wholesale. Loaded at 100 (99 from
-  Monkeepers 87.2, still above Keepers' 10), it is wrapped by Keepers rather
-  than the other way round. Keepers' idle-order wrapper stays on top of LIES'
-  `CopLogicIdle.queued_update`.
+- **Monkeepers** 87.3 keeps a hard dependency on Keepers and does not touch
+  `CopLogicIdle.queued_update`. It no longer overrides
+  `TeamAILogicIdle.action_complete_clbk`: that wrapper was retired because LIES
+  8.58+ carries the `action_expired` guard there and keeps the `shoot`/`walk`
+  branches. Its only remaining override is `InteractionExt.set_active`, the
+  shelf-carry fix, which does not overlap Keepers' `interactionext` hooks.
+  Loaded at 99 from Monkeepers 87.2 (100 in older installs), still above
+  Keepers' 10, it loads before Keepers, so Keepers' idle-order wrapper stays on
+  top of LIES' `CopLogicIdle.queued_update`.
 - **Useful Bots** loads after Keepers, so its intimidation hook sees Keepers'
   conversion wrapper.
 - Dependencies (**GoonMod's Custom Waypoints**, **No Duplicated Bullets**) are
