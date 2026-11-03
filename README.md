@@ -5,12 +5,26 @@ TdlQ's [Keepers](http://pd2mods.z77.fr/keepers.html), updated for
 **PAYDAY 2 248.2** (64-bit, SuperBLT).
 
 The mod keeps the original name, options, localization and player-facing
-behaviour. Version **239.2** is the current fork release; **239.1** was the
+behaviour. Version **239.3** is the current fork release; **239.1** was the
 first one, merging upstream revisions r237-r239 (code maintenance by BangL) and
-adding three fixes that upstream r239 does not carry. 239.2 changes load order
-and composition with other AI mods, keeps Keepers' own `kpr_done` path in
+adding three fixes that upstream r239 does not carry. 239.2 changed composition
+with other AI mods, keeps Keepers' own `kpr_done` path in
 `CopLogicIdle.clbk_action_timeout`, and turns the declared dependencies into
-real ones.
+real ones. 239.3 is documentation only.
+
+## Part of the AI suite
+
+This mod is tested as one stack with the rest of our 248.2 AI suite, and is
+intended to be run together with it:
+
+| Mod | Repo | Role |
+| --- | --- | --- |
+| **LIES** | [met94/Little-Intelligence-Enhancements-x64](https://github.com/met94/Little-Intelligence-Enhancements-x64) | enemy AI: detection, aim, cover, travel |
+| **Iter** | [met94/payday2-mod-Iter](https://github.com/met94/payday2-mod-Iter) | navigation, coarse search, nav-link queue, level nav fixes |
+| **Keepers** (this mod) | [met94/payday2-mod-Keepers](https://github.com/met94/payday2-mod-Keepers) | bot orders, revives, jokers |
+| **Monkeepers** | [met94/payday2-mod-Monkeepers](https://github.com/met94/payday2-mod-Monkeepers) | bot bag logistics |
+| **Useful Bots** 2.6.3 (by Hoppip, not part of this set) | [ModWorkshop #31221](https://modworkshop.net/mod/31221) | bot combat and utility; requires HopLib |
+| The Fixes (optional) | - | general game fixes |
 
 ## Status
 
@@ -61,7 +75,7 @@ version updates.
 
 1. Close PAYDAY 2.
 2. Remove or rename an older `Keepers` folder in `...\PAYDAY 2\mods\`.
-3. Download `Keepers_v239.2.zip` from
+3. Download `Keepers_v239.3.zip` from
    [Releases](https://github.com/met94/payday2-mod-Keepers/releases/latest)
    and extract it so the result is exactly:
    `...\PAYDAY 2\mods\Keepers\mod.txt`
@@ -87,10 +101,18 @@ Versions use `<upstream revision>.<fork release>`:
 - after merging a new upstream revision the base changes (`240.1`).
 
 Upstream integer revisions are never reused, so a future TdlQ/BangL release
-cannot collide with a fork build. Release tags mirror the version (`v239.2`).
+cannot collide with a fork build. Release tags mirror the version (`v239.3`).
 
 Upstream's own update endpoint is deliberately not referenced: it only knows
 about upstream packages.
+
+## Changes in 239.3
+
+Documentation only. `README.md` now states the AI suite this fork is tested
+with - LIES, Iter, Keepers, Monkeepers and Useful Bots 2.6.3 (Hoppip,
+ModWorkshop #31221, requires HopLib), with The Fixes optional - and links each
+maintained repository. The shipped docs no longer publish load order or priority
+numbers. No option, localization, Lua or composition change.
 
 ## Changes in 239.2
 
@@ -154,37 +176,11 @@ Fork-only fixes:
 
 Keepers hooks 43 game files, mostly AI managers and cop logic. It composes with
 mods that wrap different functions, but an AI overhaul that overrides the same
-functions can conflict. After changing your load order, check
-`...\PAYDAY 2\mods\logs\`; the expected line is
-`Setting up mod 'Keepers'` and there should be no `FATAL ERROR`.
+functions can conflict. After installing, check `...\PAYDAY 2\mods\logs\`; the
+expected line is `Setting up mod 'Keepers'` and there should be no
+`FATAL ERROR`.
 
 Keepers and Monkeepers are separate mods and can be used together.
-
-### AI suite load order
-
-SuperBLT loads mods by `priority` **descending** - higher number, earlier load -
-and the default is 0. Keepers declares `priority` 10; the suite it is tested
-against targets:
-
-| Mod | `priority` | Loads |
-| --- | --- | --- |
-| LIES | 100 | first |
-| Monkeepers | 99 from Monkeepers 87.2 onward; older installs are 100 | second (ties with LIES at 100) |
-| Iter | 40 | third |
-| **Keepers** | **10** | fourth |
-| Useful Bots | 0 (default) | fifth |
-| The Fixes | -10 | last |
-
-That order matters because a later mod that wraps a function captures the
-version already installed by the earlier mod and chains to it. With priority 10,
-Keepers captures the `CopLogicIdle` and `TeamAIMovement` functions that LIES
-installed, and Useful Bots still sees Keepers' wrappers when it post-hooks
-`CopBrain.on_intimidated`.
-
-Older Monkeepers installs (87.1) still ship priority 100 and so tie with LIES,
-and those two may swap; from Monkeepers 87.2 it ships 99 and loads after LIES.
-Keepers' priority 10 loads it after both either way, and nothing in Keepers
-depends on which of them ran first.
 
 Concretely:
 
@@ -200,14 +196,13 @@ Concretely:
 - **Monkeepers** (87.3) keeps its hard dependency on Keepers and does not touch
   `CopLogicIdle.queued_update`. It no longer overrides
   `TeamAILogicIdle.action_complete_clbk` - that wrapper was retired because
-  LIES 8.58+ carries the `action_expired` guard and keeps the `shoot`/`walk`
+  LIES 8.57.2+ carries the `action_expired` guard and keeps the `shoot`/`walk`
   branches - so its only remaining override is `InteractionExt.set_active`, the
-  shelf-carry fix. At priority 99 from Monkeepers 87.2 (100 in older installs)
-  it still loads before Keepers' 10, and Keepers' idle-order wrapper sits over
-  LIES' `CopLogicIdle.queued_update`.
-- **Useful Bots** post-hooks `CopBrain.on_intimidated` at priority 0, after
-  Keepers has installed its conversion wrapper.
-- **The Fixes** loads last (priority -10) and only patches narrow game bugs.
+  shelf-carry fix. It runs before Keepers, so Keepers' idle-order wrapper sits
+  over LIES' `CopLogicIdle.queued_update`.
+- **Useful Bots** post-hooks `CopBrain.on_intimidated` after Keepers has
+  installed its conversion wrapper.
+- **The Fixes** only patches narrow game bugs and is optional.
 
 Dependencies are declared through the modern `dependencies` table, which
 SuperBLT reads in `BLTMod.lua`; each entry carries a `download_url` so
