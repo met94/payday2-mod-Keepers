@@ -133,23 +133,10 @@ The grace period drops from 0.35 s to 0.05 s when bots can do interactions
 (SWAT van turrets keep the original value). These changes do not apply in
 Holdout.
 
-## Compatibility and load order
+## Compatibility
 
-No option changes for 239.2: the compatibility work is load order, so every icon,
-mode and keybind behaves exactly as described above.
-
-Keepers declares SuperBLT `priority` 10, which is loaded after the AI mods that
-must install their function bodies first and before the ones that must wrap the
-finished function:
-
-| Mod | `priority` | Loads |
-| --- | --- | --- |
-| LIES | 100 | first |
-| Monkeepers | 99 from Monkeepers 87.2 onward; older installs are 100 | second (ties with LIES at 100) |
-| Iter | 40 | third |
-| **Keepers** | **10** | fourth |
-| Useful Bots | 0 (default) | fifth |
-| The Fixes | -10 | last |
+No option changes for 239.3: every icon, mode and keybind behaves exactly as
+described above.
 
 - **LIES** owns the normal `CopLogicIdle` body and its normal completion path.
   Keepers keeps the order block (stationary, patrol, use cover) plus its own
@@ -160,14 +147,12 @@ finished function:
 - **Monkeepers** 87.3 keeps a hard dependency on Keepers and does not touch
   `CopLogicIdle.queued_update`. It no longer overrides
   `TeamAILogicIdle.action_complete_clbk`: that wrapper was retired because LIES
-  8.58+ carries the `action_expired` guard there and keeps the `shoot`/`walk`
+  8.57.2+ carries the `action_expired` guard there and keeps the `shoot`/`walk`
   branches. Its only remaining override is `InteractionExt.set_active`, the
-  shelf-carry fix, which does not overlap Keepers' `interactionext` hooks.
-  Loaded at 99 from Monkeepers 87.2 (100 in older installs), still above
-  Keepers' 10, it loads before Keepers, so Keepers' idle-order wrapper stays on
-  top of LIES' `CopLogicIdle.queued_update`.
-- **Useful Bots** loads after Keepers, so its intimidation hook sees Keepers'
-  conversion wrapper.
+  shelf-carry fix, which does not overlap Keepers' `interactionext` hooks. It
+  runs before Keepers, so Keepers' idle-order wrapper stays on top of LIES'
+  `CopLogicIdle.queued_update`.
+- **Useful Bots**' intimidation hook sees Keepers' conversion wrapper.
 - Dependencies (**GoonMod's Custom Waypoints**, **No Duplicated Bullets**) are
   declared through the modern `dependencies` table; SuperBLT's dependency
   manager installs them from the `download_url` entries. Simple Mod Updater only

@@ -1,3 +1,11 @@
+Revision 239.3 - 2026-11-03:
+- `README.md` states the AI suite this fork is tested with: LIES, Iter, Keepers, Monkeepers and Useful Bots 2.6.3 (Hoppip, ModWorkshop #31221, requires HopLib), with The Fixes optional, and links each maintained repository
+- the shipped docs no longer publish a load-order table or `priority` numbers. The order ships inside each mod and is not something a player configures, so the table only invited edits that could break composition
+- compatibility notes corrected: the LIES guard reference is `8.57.2+` (the relabeled fork version, formerly written `8.58+`), and the stale "Keepers 239.1 has no priority key" wording is gone
+- no Lua, menu, option, localization or packaging change; `README.md`, `MENU_OPTIONS.md` and the `mod.txt` version are the edits
+
+Player notes: no gameplay change. Orders, revive assists and joker behaviour are exactly as in 239.2; the README now tells you which AI mods Keepers is tested with, and the option docs no longer discuss load order.
+
 Revision 239.2 — 2026-10-25:
 - added load priority 10 so Keepers loads after LIES (100), Monkeepers (100 in the current checkout; 99 from Monkeepers 87.2) and Iter (40), and before Useful Bots (0); LIES and Monkeepers tie at 100, so only "both before Keepers" is guaranteed
 - replaced the legacy simple_dependencies object with the modern dependencies table (GoonMod's Custom Waypoints, No Duplicated Bullets; https download_url)
