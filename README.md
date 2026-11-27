@@ -1,13 +1,10 @@
 # Keepers
 
-Issue orders to your AI teammates and jokers — a community-maintained fork of
-TdlQ's [Keepers](http://pd2mods.z77.fr/keepers.html), updated for **PAYDAY 2
-248.2** (64-bit, SuperBLT). The mod keeps the original name, options,
-localization and player-facing behaviour.
+Issue orders to your AI teammates and jokers. This is a community-maintained
+fork of TdlQ's [Keepers](http://pd2mods.z77.fr/keepers.html) for **PAYDAY 2
+249** (64-bit, SuperBLT); the original name, options and behaviour are kept.
 
-Version **239.3** is the current fork release. First fork release was 239.1
-(upstream r237-r239, code maintenance by BangL); 239.2 made the mod compose
-with the rest of the AI suite; 239.3 was documentation only.
+- **Current release:** `239.3`
 
 ## Part of the AI suite
 
@@ -16,10 +13,10 @@ Tested as one stack and meant to run with it. One download for all four:
 
 | Mod | Repo | Role |
 | --- | --- | --- |
-| **LIES** | [met94/Little-Intelligence-Enhancements-x64](https://github.com/met94/Little-Intelligence-Enhancements-x64) | enemy AI: detection, aim, cover, travel |
-| **Iter** | [met94/payday2-mod-Iter](https://github.com/met94/payday2-mod-Iter) | navigation, coarse search, nav-link queue, level nav fixes |
-| **Keepers** (this mod) | [met94/payday2-mod-Keepers](https://github.com/met94/payday2-mod-Keepers) | bot orders, revives, jokers |
-| **Monkeepers** | [met94/payday2-mod-Monkeepers](https://github.com/met94/payday2-mod-Monkeepers) | bot bag logistics |
+| **LIES** | [met94/Little-Intelligence-Enhancements-x64](https://github.com/met94/Little-Intelligence-Enhancements-x64) | enemy AI |
+| **Iter** | [met94/payday2-mod-Iter](https://github.com/met94/payday2-mod-Iter) | navigation and pathing |
+| **Keepers** (this mod) | [met94/payday2-mod-Keepers](https://github.com/met94/payday2-mod-Keepers) | bot orders and revives |
+| **Monkeepers** | [met94/payday2-mod-Monkeepers](https://github.com/met94/payday2-mod-Monkeepers) | bot bag handling |
 | **Useful Bots** 2.6.4 + HopLib 2.1.2 (by Hoppip, not part of this set) | [ModWorkshop #31221](https://modworkshop.net/mod/31221) | bot combat and utility |
 | The Fixes (optional) | [ModWorkshop #23732](https://modworkshop.net/mod/23732) | general game fixes |
 
@@ -42,7 +39,7 @@ See [MENU_OPTIONS.md](MENU_OPTIONS.md) for every option and mode.
 
 ## Requirements
 
-- PAYDAY 2 248.2, 64-bit.
+- PAYDAY 2 249, 64-bit.
 - [SuperBLT](https://superblt.znix.xyz/).
 - [GoonMod's Custom Waypoints](https://pd2mods.z77.fr/goonmodcustomwaypoints.html).
 - [No Duplicated Bullets](https://pd2mods.z77.fr/noduplicatedbullets.html).
@@ -80,19 +77,18 @@ and tags mirror them (`v239.3`).
 
 ## Compatibility
 
-- **Monkeepers** is a separate mod and works alongside Keepers. It requires
-  Keepers and uses its special-objective API.
-- **LIES** owns the normal bot idle body. Keepers adds the keeper order block
-  and a narrow completion path for its own objectives, then delegates the rest —
-  so orders, revives and interactions behave as before.
-- **Iter** is optional; Keepers only reuses its direct-to-position helper when
-  Iter is installed.
-- **Useful Bots** is compatible and owns bot cap/intimidation behaviour when
+- **Monkeepers** is a separate mod and works alongside Keepers; it requires
+  Keepers and uses its order system for bag work.
+- **LIES** handles enemy AI. Keepers handles your bots, so the two split the
+  work and run fine together.
+- **Iter** is optional; Keepers borrows its direct-move helper when it is
   installed.
+- **Useful Bots** is compatible and takes over the bot cap and intimidation
+  behaviour when installed.
 - **The Fixes** is optional; it only patches narrow game bugs.
 
-If the suite misbehaves, check `...\PAYDAY 2\mods\logs\` — the expected line is
-`Setting up mod 'Keepers'` and there should be no `FATAL ERROR`.
+If something breaks, the game log in `...\PAYDAY 2\mods\logs\` lists the mods
+that loaded; attach the latest one to an issue.
 
 Function-level details: [`MAINTAINING.md`](MAINTAINING.md).
 
